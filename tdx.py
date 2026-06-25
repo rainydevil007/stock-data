@@ -1,5 +1,4 @@
 import time
-from datetime import datetime
 
 from pytdx.hq import TdxHq_API
 from pytdx.reader import TdxDailyBarReader
@@ -36,7 +35,7 @@ def _retry(fn, max_attempts: int, intervals: list[int]):
     for attempt in range(max_attempts):
         try:
             return fn()
-        except (TDXConnectionError, TDXDataError):
+        except TDXDataError:
             raise
         except Exception as e:
             last_exc = e

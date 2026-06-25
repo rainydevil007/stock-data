@@ -64,6 +64,33 @@ class TestFetchDailyKline:
             with pytest.raises(TDXDataError):
                 fetch_daily_kline('000001', 'C:\\tdx\\export')
 
+    def test_retry_on_transient_exception(self):
+        import pandas as pd
+        mock_df = pd.DataFrame({
+            'date': ['2026-06-20'],
+            'open': [10.0], 'close': [10.5], 'high': [11.0], 'low': [9.5],
+            'volume': [1e6],
+        })
+
+        with patch('tdx.TdxDailyBarReader') as MockReader:
+            instance = MockReader.return_value
+            instance.get_df.side_effect = [PermissionError("transient"), mock_df]
+            from tdx import fetch_daily_kline
+            result = fetch_daily_kline('000001', 'C:\\tdx\\export', 200)
+
+        assert len(result) == 1
+        assert result[0]['code'] == '000001'
+        assert instance.get_df.call_count == 2
+
+    def test_no_retry_on_tdx_data_error(self):
+        with patch('tdx.TdxDailyBarReader') as MockReader:
+            instance = MockReader.return_value
+            instance.get_df.side_effect = FileNotFoundError()
+            from tdx import fetch_daily_kline, TDXDataError
+            with pytest.raises(TDXDataError):
+                fetch_daily_kline('000001', 'C:\\tdx\\export')
+            assert instance.get_df.call_count == 1
+
 
 class TestFetchMin5Kline:
     def test_returns_formatted_kline_list(self):
@@ -82,7 +109,19 @@ class TestFetchMin5Kline:
         assert len(result) == 2
         assert result[0]['code'] == '000001'
         assert result[0]['open'] == 10.0
+        assert result[0]['close'] == 10.5
+        assert result[0]['high'] == 11.0
+        assert result[0]['low'] == 9.5
+        assert result[0]['volume'] == 100000.0
         assert '10:35' in result[0]['trade_time']  # 103500 = 10:35:00
+
+        assert result[1]['code'] == '000001'
+        assert result[1]['open'] == 10.5
+        assert result[1]['close'] == 10.8
+        assert result[1]['high'] == 11.5
+        assert result[1]['low'] == 10.0
+        assert result[1]['volume'] == 200000.0
+        assert result[1]['trade_time'] == '2026-06-20 10:40:00'
 
     def test_raises_tdx_connection_error_on_failure(self):
         with patch('tdx.TdxHq_API') as MockAPI:
@@ -90,6 +129,24 @@ class TestFetchMin5Kline:
             from tdx import fetch_min5_kline, TDXConnectionError
             with pytest.raises(TDXConnectionError):
                 fetch_min5_kline('000001', '127.0.0.1', 7709)
+
+    def test_retry_on_connection_error(self):
+        mock_api = MagicMock()
+        mock_api.get_security_bars.side_effect = [
+            ConnectionError("transient"),
+            [(20260620, 103500, 10.0, 10.5, 11.0, 9.5, 100000.0, 0.0)],
+        ]
+
+        with patch('tdx.TdxHq_API') as MockAPI:
+            MockAPI.return_value.__enter__.return_value = mock_api
+            MockAPI.return_value.__exit__.return_value = False
+            from tdx import fetch_min5_kline
+            result = fetch_min5_kline('000001', '127.0.0.1', 7709, 200)
+
+        assert len(result) == 1
+        assert result[0]['code'] == '000001'
+        assert result[0]['open'] == 10.0
+        assert mock_api.get_security_bars.call_count == 2
 
 
 class TestCheckTdxAvailable:
