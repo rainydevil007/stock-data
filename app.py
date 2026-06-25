@@ -14,6 +14,7 @@ PAGE_TITLES = {
 
 def create_app(db: Database, scheduler: Scheduler, config: dict) -> Flask:
     app = Flask(__name__)
+    app.config['SECRET_KEY'] = 'stock-data-local-dev'
     app.config['db'] = db
     app.config['scheduler'] = scheduler
     app.config['stock_config'] = config
@@ -80,7 +81,8 @@ def create_app(db: Database, scheduler: Scheduler, config: dict) -> Flask:
             return 'Code and name required', 400
         db = current_app.config['db']
         db.add_code(table, code, name)
-        return render_template('_code_row.html', table=table, code=code, name=name)
+        return render_template('_code_row.html', table=table, code=code, name=name,
+                               initialized_codes=_initialized_set(db))
 
     @app.route('/api/<table>/<code>', methods=['DELETE'])
     def api_delete_code(table, code):
@@ -140,10 +142,5 @@ def create_app(db: Database, scheduler: Scheduler, config: dict) -> Flask:
 
 def _initialized_set(db: Database) -> set:
     """Codes that have at least one daily kline row (i.e., initialized)."""
-    all_codes = db.get_all_codes()
-    initialized = set()
-    for c in all_codes:
-        klines = db.get_daily_klines(c['code'], limit=1)
-        if klines:
-            initialized.add(c['code'])
-    return initialized
+    rows = db._execute("SELECT DISTINCT code FROM daily_kline")
+    return {r['code'] for r in rows}

@@ -109,14 +109,15 @@ def fetch_min5_kline(code: str, host: str, port: int, count: int = 200,
         results = []
         for row in data:
             results.append({
-                'trade_time': _format_min5_time(row[0], row[1]),
+                'trade_time': f"{row['year']}-{row['month']:02d}-{row['day']:02d} "
+                              f"{row['hour']:02d}:{row['minute']:02d}:00",
                 'code': clean,
                 'name': clean,
-                'open': float(row[2]),
-                'close': float(row[3]),
-                'high': float(row[4]),
-                'low': float(row[5]),
-                'volume': float(row[6]),
+                'open': float(row['open']),
+                'close': float(row['close']),
+                'high': float(row['high']),
+                'low': float(row['low']),
+                'volume': float(row['vol']),
             })
         return results
 

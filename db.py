@@ -162,16 +162,18 @@ class Database:
         return {r['trade_date'] for r in rows}
 
     def get_daily_klines(self, code: str, limit: int = 100) -> list[dict]:
-        return self._execute(
+        rows = self._execute(
             "SELECT * FROM daily_kline WHERE code = ? ORDER BY trade_date DESC LIMIT ?",
             (code, limit)
         )
+        return rows[::-1]  # oldest-first for ECharts candlestick rendering
 
     def get_min5_klines(self, code: str, limit: int = 100) -> list[dict]:
-        return self._execute(
+        rows = self._execute(
             "SELECT * FROM min5_kline WHERE code = ? ORDER BY trade_time DESC LIMIT ?",
             (code, limit)
         )
+        return rows[::-1]  # oldest-first for ECharts candlestick rendering
 
     # ── Stats ────────────────────────────────────────────────────
 

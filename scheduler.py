@@ -6,7 +6,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from tdx import fetch_daily_kline, fetch_min5_kline
+from tdx import fetch_daily_kline, fetch_min5_kline, TDXConnectionError, TDXDataError
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +26,9 @@ class Scheduler:
 
     def _in_min5_window(self) -> bool:
         now = datetime.now()
-        start_h, start_m = 9, 25
-        end_h, end_m = 15, 5
+        sched_cfg = self.config['scheduler']
+        start_h, start_m = map(int, sched_cfg['min5_start'].split(':'))
+        end_h, end_m = map(int, sched_cfg['min5_end'].split(':'))
         current = time(now.hour, now.minute)
         return time(start_h, start_m) <= current <= time(end_h, end_m)
 
@@ -60,7 +61,7 @@ class Scheduler:
                 if new_rows:
                     self.db.insert_daily_klines(new_rows)
                     total_new += len(new_rows)
-            except Exception as e:
+            except (TDXConnectionError, TDXDataError) as e:
                 logger.error(f"Daily sync failed for {code}: {e}")
                 self.failure_counts['daily'] += 1
 
@@ -95,7 +96,7 @@ class Scheduler:
                 if klines:
                     inserted = self.db.insert_min5_klines(klines)
                     total_new += inserted
-            except Exception as e:
+            except (TDXConnectionError, TDXDataError) as e:
                 logger.error(f"Min5 sync failed for {code}: {e}")
                 self.failure_counts['min5'] += 1
 

@@ -90,7 +90,7 @@ class TestKlineOperations:
         assert inserted == 2
         result = db.get_daily_klines('000001', limit=100)
         assert len(result) == 2
-        assert result[0]['trade_date'] == '2026-06-02'  # newest first
+        assert result[0]['trade_date'] == '2026-06-01'  # oldest first
 
     def test_insert_daily_klines_replace_on_conflict(self, db):
         db.insert_daily_klines([{

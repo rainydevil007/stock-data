@@ -9,7 +9,8 @@
                 hx-confirm="确认删除 {{ code }}?">删除</button>
         <button class="btn btn-outline btn-sm"
                 hx-post="{{ url_for('api_init_data', table=table, code=code) }}"
-                hx-swap="outerHTML">初始化数据
+                hx-swap="outerHTML">
+            {{ '重新初始化' if code in initialized_codes else '初始化数据' }}
             <span class="htmx-indicator spinner"></span>
         </button>
     </td>

@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import patch, MagicMock
+from tdx import TDXConnectionError
 
 
 @pytest.fixture
@@ -92,7 +93,7 @@ class TestSyncDaily:
                 mock_fetch.side_effect = [
                     [{'trade_date': '2026-06-20', 'code': '000001', 'name': '测试指数',
                       'open': 10.0, 'high': 11.0, 'low': 9.5, 'close': 10.5, 'volume': 1e6}],
-                    Exception("Connection error"),
+                    TDXConnectionError("Connection error"),
                 ]
                 scheduler.sync_daily()
 

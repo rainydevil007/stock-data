@@ -96,8 +96,10 @@ class TestFetchMin5Kline:
     def test_returns_formatted_kline_list(self):
         mock_api = MagicMock()
         mock_api.get_security_bars.return_value = [
-            (20260620, 103500, 10.0, 10.5, 11.0, 9.5, 100000.0, 0.0),
-            (20260620, 104000, 10.5, 10.8, 11.5, 10.0, 200000.0, 0.0),
+            {'year': 2026, 'month': 6, 'day': 20, 'hour': 10, 'minute': 35,
+             'open': 10.0, 'close': 10.5, 'high': 11.0, 'low': 9.5, 'vol': 100000.0},
+            {'year': 2026, 'month': 6, 'day': 20, 'hour': 10, 'minute': 40,
+             'open': 10.5, 'close': 10.8, 'high': 11.5, 'low': 10.0, 'vol': 200000.0},
         ]
 
         with patch('tdx.TdxHq_API') as MockAPI:
@@ -134,7 +136,8 @@ class TestFetchMin5Kline:
         mock_api = MagicMock()
         mock_api.get_security_bars.side_effect = [
             ConnectionError("transient"),
-            [(20260620, 103500, 10.0, 10.5, 11.0, 9.5, 100000.0, 0.0)],
+            [{'year': 2026, 'month': 6, 'day': 20, 'hour': 10, 'minute': 35,
+              'open': 10.0, 'close': 10.5, 'high': 11.0, 'low': 9.5, 'vol': 100000.0}],
         ]
 
         with patch('tdx.TdxHq_API') as MockAPI:
