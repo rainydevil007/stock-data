@@ -34,6 +34,8 @@ class Scheduler:
     # ── Sync logic ───────────────────────────────────────────────
 
     def sync_daily(self):
+        self.failure_counts['daily'] = 0
+
         if not self.is_trading_day():
             logger.info("Not a trading day, skipping daily sync")
             return
@@ -62,8 +64,6 @@ class Scheduler:
                 logger.error(f"Daily sync failed for {code}: {e}")
                 self.failure_counts['daily'] += 1
 
-        if self.failure_counts['daily'] == 0:
-            self.failure_counts['daily'] = 0  # reset on all-success day? keep counting
         logger.info(f"Daily sync complete. New rows: {total_new}")
 
     def sync_min5(self):
