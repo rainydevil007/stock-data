@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>仪表盘</h1>
+
+<div class="status-grid">
+    <div class="card">
+        <div class="label">通达信连接状态</div>
+        <div class="value">{{ '已连接' if tdx_available else '未连接' }}</div>
+    </div>
+    <div class="card">
+        <div class="label">数据库大小</div>
+        <div class="value">{{ db_size }}</div>
+    </div>
+    <div class="card">
+        <div class="label">最近日线同步</div>
+        <div class="value">{{ latest_daily or '无数据' }}</div>
+    </div>
+    <div class="card">
+        <div class="label">最近五分钟同步</div>
+        <div class="value">{{ latest_min5 or '无数据' }}</div>
+    </div>
+    <div class="card">
+        <div class="label">重要指数数量</div>
+        <div class="value">{{ counts.indexes }}</div>
+    </div>
+    <div class="card">
+        <div class="label">重点板块数量</div>
+        <div class="value">{{ counts.sectors }}</div>
+    </div>
+    <div class="card">
+        <div class="label">重点股票数量</div>
+        <div class="value">{{ counts.stocks }}</div>
+    </div>
+    <div class="card">
+        <div class="label">今日同步失败</div>
+        <div class="value">{{ failures.daily + failures.min5 }}</div>
+    </div>
+</div>
+{% endblock %}
