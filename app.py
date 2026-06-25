@@ -26,9 +26,7 @@ def create_app(db: Database, scheduler: Scheduler, config: dict) -> Flask:
         db = current_app.config['db']
         scheduler = current_app.config['scheduler']
         cfg = current_app.config['stock_config']
-        tdx_avail = check_tdx_available(
-            cfg['tdx']['tcp_host'], cfg['tdx']['tcp_port'], cfg['tdx']['timeout']
-        )
+        tdx_avail = check_tdx_available(cfg['tdx']['data_path'])
         sync_times = db.get_latest_sync_times()
         return render_template('dashboard.html',
                                tdx_available=tdx_avail,
@@ -113,7 +111,7 @@ def create_app(db: Database, scheduler: Scheduler, config: dict) -> Flask:
             daily = fetch_daily_kline(code, cfg['tdx']['data_path'], count=200)
             if daily:
                 db.insert_daily_klines(daily)
-            min5 = fetch_min5_kline(code, cfg['tdx']['tcp_host'], cfg['tdx']['tcp_port'], count=200)
+            min5 = fetch_min5_kline(code, cfg['tencent']['kline_url'], count=200)
             if min5:
                 db.insert_min5_klines(min5)
         except Exception as e:

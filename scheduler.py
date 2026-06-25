@@ -1,4 +1,6 @@
 import logging
+import random
+import time as _time
 from datetime import datetime, time
 
 import exchange_calendars as xcals
@@ -87,8 +89,7 @@ class Scheduler:
             try:
                 klines = fetch_min5_kline(
                     code,
-                    self.config['tdx']['tcp_host'],
-                    self.config['tdx']['tcp_port'],
+                    self.config['tencent']['kline_url'],
                     count=50,
                     max_attempts=retry_config['max_attempts'],
                     intervals=retry_config['intervals'],
@@ -96,6 +97,8 @@ class Scheduler:
                 if klines:
                     inserted = self.db.insert_min5_klines(klines)
                     total_new += inserted
+                # Small random delay to avoid triggering rate limits
+                _time.sleep(random.uniform(0.3, 0.8))
             except (TDXConnectionError, TDXDataError) as e:
                 logger.error(f"Min5 sync failed for {code}: {e}")
                 self.failure_counts['min5'] += 1

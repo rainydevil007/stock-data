@@ -1,33 +1,28 @@
+import json
 import time
+import urllib.request
 
-from pytdx.hq import TdxHq_API
-from pytdx.reader import TdxDailyBarReader
+from pytdx.reader import TdxDailyBarReader, TdxLCMinBarReader
 
 
 class TDXConnectionError(Exception):
-    """Raised when TDX TCP connection fails."""
+    """Raised when a transient data fetch error occurs (retryable)."""
 
 
 class TDXDataError(Exception):
-    """Raised when TDX data cannot be parsed or file not found."""
+    """Raised when data cannot be parsed or file not found (non-retryable)."""
 
 
-def _get_market(code: str) -> int:
-    """0 = Shanghai, 1 = Shenzhen."""
+def _detect_market(code: str) -> str:
+    """Return exchange string for TDX: 'sh' or 'sz'."""
     if code.startswith(('6', '68', '9')):
-        return 0
-    return 1
+        return 'sh'
+    return 'sz'
 
 
-def _get_file_prefix(code: str) -> str:
-    return 'sh' if _get_market(code) == 0 else 'sz'
-
-
-def _clean_code(code: str) -> str:
-    """Remove 'sz' or 'sh' prefix from code if present."""
-    if code.startswith(('sh', 'sz')):
-        return code[2:]
-    return code
+def _get_tencent_code(code: str) -> str:
+    """Prepend sh/sz for Tencent API."""
+    return f'{_detect_market(code)}{code}'
 
 
 def _retry(fn, max_attempts: int, intervals: list[int]):
@@ -47,29 +42,37 @@ def _retry(fn, max_attempts: int, intervals: list[int]):
 
 def fetch_daily_kline(code: str, data_path: str, count: int = 200,
                       max_attempts: int = 3, intervals: list[int] = None) -> list[dict]:
+    """Fetch daily kline via TDX local .day file reader."""
     if intervals is None:
         intervals = [3, 10, 30]
-    clean = _clean_code(code)
+    exchange = _detect_market(code)
 
     def _fetch():
         reader = TdxDailyBarReader()
-        prefix = _get_file_prefix(clean)
-        file_path = f"{data_path}\\{prefix}{clean}.day"
+        reader.vipdoc_path = data_path
         try:
-            df = reader.get_df(file_path)
-        except FileNotFoundError:
-            raise TDXDataError(f"Daily data file not found: {file_path}")
+            df = reader.get_df_by_code(code, exchange)
+        except Exception as e:
+            msg = str(e).lower()
+            type_name = type(e).__name__.lower()
+            if 'filenotfound' in type_name or 'no tdx kline data' in msg or 'file not found' in msg:
+                raise TDXDataError(f"Daily data not found for {code}: {e}")
+            raise  # Transient/unknown errors → retried by _retry
 
-        if df.empty:
+        if df is None or df.empty:
             return []
 
         recent = df.tail(count)
         results = []
-        for _, row in recent.iterrows():
+        for idx, row in recent.iterrows():
+            try:
+                date_str = str(row['date'])[:10]
+            except (KeyError, TypeError):
+                date_str = str(idx)[:10]
             results.append({
-                'trade_date': str(row['date'])[:10],
-                'code': clean,
-                'name': clean,
+                'trade_date': date_str,
+                'code': code,
+                'name': code,
                 'open': float(row['open']),
                 'high': float(row['high']),
                 'low': float(row['low']),
@@ -81,54 +84,55 @@ def fetch_daily_kline(code: str, data_path: str, count: int = 200,
     return _retry(_fetch, max_attempts, intervals)
 
 
-def _format_min5_time(date_int: int, time_int: int) -> str:
-    """Convert TDX int date/time to 'YYYY-MM-DD HH:MM:SS' string."""
-    date_str = str(date_int)
-    time_str = str(time_int).zfill(6)
-    return f"{date_str[:4]}-{date_str[4:6]}-{date_str[6:8]} {time_str[:2]}:{time_str[2:4]}:{time_str[4:6]}"
-
-
-def fetch_min5_kline(code: str, host: str, port: int, count: int = 200,
+def fetch_min5_kline(code: str, kline_url: str, count: int = 200,
                      max_attempts: int = 3, intervals: list[int] = None) -> list[dict]:
+    """Fetch 5-minute kline via Tencent Finance HTTP API."""
     if intervals is None:
         intervals = [3, 10, 30]
-    clean = _clean_code(code)
+    tcode = _get_tencent_code(code)
 
     def _fetch():
-        market = _get_market(clean)
+        url = f'{kline_url}?param={tcode},m5,,{count}'
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         try:
-            with TdxHq_API() as api:
-                api.connect(host, port)
-                data = api.get_security_bars(0, market, clean, 0, count)
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode('utf-8'))
         except Exception as e:
-            raise TDXConnectionError(f"Cannot connect to TDX {host}:{port}: {e}")
+            raise TDXConnectionError(f"Tencent API unreachable: {e}")
 
-        if data is None or len(data) == 0:
+        if data.get('code') != 0:
+            raise TDXDataError(f"Tencent API error: {data.get('msg', 'unknown')}")
+
+        rows = data.get('data', {}).get(tcode, {}).get('m5', [])
+        if not rows:
             return []
 
+        # Tencent format: [datetime, open, close, high, low, volume, {}, pct]
         results = []
-        for row in data:
+        for row in rows:
+            dt = row[0]
             results.append({
-                'trade_time': f"{row['year']}-{row['month']:02d}-{row['day']:02d} "
-                              f"{row['hour']:02d}:{row['minute']:02d}:00",
-                'code': clean,
-                'name': clean,
-                'open': float(row['open']),
-                'close': float(row['close']),
-                'high': float(row['high']),
-                'low': float(row['low']),
-                'volume': float(row['vol']),
+                'trade_time': f'{dt[:4]}-{dt[4:6]}-{dt[6:8]} {dt[8:10]}:{dt[10:12]}:00',
+                'code': code,
+                'name': code,
+                'open': float(row[1]),
+                'close': float(row[2]),
+                'high': float(row[3]),
+                'low': float(row[4]),
+                'volume': float(row[5]),
             })
         return results
 
     return _retry(_fetch, max_attempts, intervals)
 
 
-def check_tdx_available(host: str, port: int, timeout: int = 5) -> bool:
-    try:
-        api = TdxHq_API()
-        api.connect(host, port, time_out=timeout)
-        api.disconnect()
-        return True
-    except Exception:
+def check_tdx_available(data_path: str) -> bool:
+    """Check whether TDX vipdoc directory is accessible and has data."""
+    import os
+    if not os.path.isdir(data_path):
         return False
+    for market in ('sh', 'sz'):
+        lday = os.path.join(data_path, market, 'lday')
+        if os.path.isdir(lday) and any(f.endswith('.day') for f in os.listdir(lday)):
+            return True
+    return False
