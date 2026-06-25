@@ -6,7 +6,7 @@
       hx-post="{{ url_for('api_add_code', table=table) }}"
       hx-target="#code-table tbody"
       hx-swap="beforeend">
-    <input type="text" name="code" placeholder="代码 (如 000001)" required maxlength="6">
+    <input type="text" name="code" placeholder="代码 (如 sh000001)" required maxlength="8">
     <input type="text" name="name" placeholder="名称" required>
     <button type="submit" class="btn btn-primary">
         添加
