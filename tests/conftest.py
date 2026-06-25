@@ -29,7 +29,8 @@ def test_config():
             'data_path': 'C:\\test\\tdx\\vipdoc',
         },
         'tencent': {
-            'kline_url': 'http://ifzq.gtimg.cn/appstock/app/kline/mkline',
+            'fqkline_url': 'http://test.example.com/fqkline',
+            'kline_url': 'http://test.example.com/mkline',
         },
         'database': {'path': ':memory:'},
         'scheduler': {

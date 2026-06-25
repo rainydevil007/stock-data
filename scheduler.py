@@ -54,7 +54,7 @@ class Scheduler:
                 existing_dates = self.db.get_existing_daily_dates(code)
                 klines = fetch_daily_kline(
                     code,
-                    self.config['tdx']['data_path'],
+                    self.config['tencent']['fqkline_url'],
                     count=5,
                     max_attempts=retry_config['max_attempts'],
                     intervals=retry_config['intervals'],

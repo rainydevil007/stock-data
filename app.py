@@ -108,7 +108,7 @@ def create_app(db: Database, scheduler: Scheduler, config: dict) -> Flask:
         db = current_app.config['db']
         cfg = current_app.config['stock_config']
         try:
-            daily = fetch_daily_kline(code, cfg['tdx']['data_path'], count=200)
+            daily = fetch_daily_kline(code, cfg['tencent']['fqkline_url'], count=200)
             if daily:
                 db.insert_daily_klines(daily)
             min5 = fetch_min5_kline(code, cfg['tencent']['kline_url'], count=200)

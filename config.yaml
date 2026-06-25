@@ -2,6 +2,7 @@ tdx:
   data_path: "F:\\Stocks\\tongdaxin\\vipdoc"
 
 tencent:
+  fqkline_url: "http://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
   kline_url: "http://ifzq.gtimg.cn/appstock/app/kline/mkline"
 
 database:

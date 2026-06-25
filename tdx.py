@@ -2,27 +2,31 @@ import json
 import time
 import urllib.request
 
-from pytdx.reader import TdxDailyBarReader, TdxLCMinBarReader
-
 
 class TDXConnectionError(Exception):
     """Raised when a transient data fetch error occurs (retryable)."""
 
 
 class TDXDataError(Exception):
-    """Raised when data cannot be parsed or file not found (non-retryable)."""
+    """Raised when data cannot be parsed (non-retryable)."""
 
 
-def _detect_market(code: str) -> str:
-    """Return exchange string for TDX: 'sh' or 'sz'."""
-    if code.startswith(('6', '68', '9')):
-        return 'sh'
-    return 'sz'
+def _parse_code(code: str) -> tuple[str, str, str]:
+    """Parse code into (clean_code, market, tencent_code).
 
-
-def _get_tencent_code(code: str) -> str:
-    """Prepend sh/sz for Tencent API."""
-    return f'{_detect_market(code)}{code}'
+    Supports explicit sh/sz prefix: 'sh000001' -> ('000001', 'sh', 'sh000001')
+    Without prefix, detects by first digit: 6/68/9 -> sh, 0/3/8 -> sz
+    """
+    if code.startswith(('sh', 'sz')):
+        clean = code[2:]
+        market = code[:2]
+    elif code.startswith(('6', '68', '9')):
+        clean = code
+        market = 'sh'
+    else:
+        clean = code
+        market = 'sz'
+    return clean, market, f'{market}{clean}'
 
 
 def _retry(fn, max_attempts: int, intervals: list[int]):
@@ -40,24 +44,67 @@ def _retry(fn, max_attempts: int, intervals: list[int]):
     raise TDXConnectionError(f"Failed after {max_attempts} attempts: {last_exc}")
 
 
-def fetch_daily_kline(code: str, data_path: str, count: int = 200,
+def _make_request(url: str, timeout: int = 10) -> dict:
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode('utf-8'))
+
+
+def fetch_daily_kline(code: str, fq_url: str, count: int = 200,
                       max_attempts: int = 3, intervals: list[int] = None) -> list[dict]:
-    """Fetch daily kline via TDX local .day file reader."""
+    """Fetch daily kline via Tencent fqkline API with qfq (forward-adjusted)."""
     if intervals is None:
         intervals = [3, 10, 30]
-    exchange = _detect_market(code)
+    clean, market, tcode = _parse_code(code)
+
+    def _fetch():
+        url = f'{fq_url}?param={tcode},day,,,{count},qfq'
+        data = _make_request(url)
+
+        if data.get('code') != 0:
+            raise TDXDataError(f"Tencent daily API error: {data.get('msg', 'unknown')}")
+
+        stock_data = data.get('data', {}).get(tcode, {})
+        # qfqday for stocks (forward-adjusted), day for indexes (no adjustment needed)
+        rows = stock_data.get('qfqday') or stock_data.get('day') or []
+
+        results = []
+        for row in rows:
+            # fqkline format: [date, open, close, high, low, volume]
+            results.append({
+                'trade_date': row[0],
+                'code': clean,
+                'name': clean,
+                'open': float(row[1]),
+                'close': float(row[2]),
+                'high': float(row[3]),
+                'low': float(row[4]),
+                'volume': float(row[5]),
+            })
+        return results
+
+    return _retry(_fetch, max_attempts, intervals)
+
+
+def fetch_daily_kline_tdx(code: str, data_path: str, count: int = 200,
+                          max_attempts: int = 3, intervals: list[int] = None) -> list[dict]:
+    """Fallback: fetch daily kline via TDX local .day file (unadjusted)."""
+    if intervals is None:
+        intervals = [3, 10, 30]
+    clean, market, _ = _parse_code(code)
+    from pytdx.reader import TdxDailyBarReader
 
     def _fetch():
         reader = TdxDailyBarReader()
         reader.vipdoc_path = data_path
         try:
-            df = reader.get_df_by_code(code, exchange)
+            df = reader.get_df_by_code(clean, market)
         except Exception as e:
             msg = str(e).lower()
             type_name = type(e).__name__.lower()
             if 'filenotfound' in type_name or 'no tdx kline data' in msg or 'file not found' in msg:
                 raise TDXDataError(f"Daily data not found for {code}: {e}")
-            raise  # Transient/unknown errors → retried by _retry
+            raise
 
         if df is None or df.empty:
             return []
@@ -71,8 +118,8 @@ def fetch_daily_kline(code: str, data_path: str, count: int = 200,
                 date_str = str(idx)[:10]
             results.append({
                 'trade_date': date_str,
-                'code': code,
-                'name': code,
+                'code': clean,
+                'name': clean,
                 'open': float(row['open']),
                 'high': float(row['high']),
                 'low': float(row['low']),
@@ -86,35 +133,28 @@ def fetch_daily_kline(code: str, data_path: str, count: int = 200,
 
 def fetch_min5_kline(code: str, kline_url: str, count: int = 200,
                      max_attempts: int = 3, intervals: list[int] = None) -> list[dict]:
-    """Fetch 5-minute kline via Tencent Finance HTTP API."""
+    """Fetch 5-minute kline via Tencent mkline API."""
     if intervals is None:
         intervals = [3, 10, 30]
-    tcode = _get_tencent_code(code)
+    clean, market, tcode = _parse_code(code)
 
     def _fetch():
         url = f'{kline_url}?param={tcode},m5,,{count}'
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                data = json.loads(resp.read().decode('utf-8'))
-        except Exception as e:
-            raise TDXConnectionError(f"Tencent API unreachable: {e}")
+        data = _make_request(url)
 
         if data.get('code') != 0:
             raise TDXDataError(f"Tencent API error: {data.get('msg', 'unknown')}")
 
         rows = data.get('data', {}).get(tcode, {}).get('m5', [])
-        if not rows:
-            return []
 
-        # Tencent format: [datetime, open, close, high, low, volume, {}, pct]
+        # mkline m5 format: [datetime, open, close, high, low, volume, {}, pct]
         results = []
         for row in rows:
             dt = row[0]
             results.append({
                 'trade_time': f'{dt[:4]}-{dt[4:6]}-{dt[6:8]} {dt[8:10]}:{dt[10:12]}:00',
-                'code': code,
-                'name': code,
+                'code': clean,
+                'name': clean,
                 'open': float(row[1]),
                 'close': float(row[2]),
                 'high': float(row[3]),
