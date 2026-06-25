@@ -1,0 +1,18 @@
+tdx:
+  data_path: "C:\\zd_zsone\\T0002\\export"
+  tcp_host: "127.0.0.1"
+  tcp_port: 7709
+  timeout: 10
+
+database:
+  path: "stockdata.db"
+
+scheduler:
+  daily_sync_time: "16:00"
+  min5_start: "09:25"
+  min5_end: "15:05"
+  min5_interval: 5
+
+retry:
+  max_attempts: 3
+  intervals: [3, 10, 30]
