@@ -39,7 +39,7 @@ class Database:
         with self._connect() as conn:
             cur = conn.executemany(sql, rows)
             conn.commit()
-            return cur.rowcount
+            return len(rows)
 
     def init_tables(self):
         with self._connect() as conn:
