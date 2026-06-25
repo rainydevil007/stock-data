@@ -53,7 +53,7 @@ class TestFetchDailyKline:
 
         assert len(result) == 2
         assert result[0] == {
-            'trade_date': '2026-06-24', 'code': '000001', 'name': '000001',
+            'trade_date': '2026-06-24', 'code': 'sz000001', 'name': 'sz000001',
             'open': 38.0, 'close': 39.47, 'high': 39.85, 'low': 37.62, 'volume': 140215.0
         }
 
@@ -132,7 +132,7 @@ class TestFetchDailyKlineTdx:
             result = fetch_daily_kline_tdx('sz000001', 'C:\\tdx\\vipdoc', 200)
 
         assert len(result) == 2
-        assert result[0]['code'] == '000001'
+        assert result[0]['code'] == 'sz000001'
 
     def test_passes_correct_exchange(self):
         import pandas as pd

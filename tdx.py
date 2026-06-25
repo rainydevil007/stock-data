@@ -73,8 +73,8 @@ def fetch_daily_kline(code: str, fq_url: str, count: int = 200,
             # fqkline format: [date, open, close, high, low, volume]
             results.append({
                 'trade_date': row[0],
-                'code': clean,
-                'name': clean,
+                'code': code,
+                'name': code,
                 'open': float(row[1]),
                 'close': float(row[2]),
                 'high': float(row[3]),
@@ -118,8 +118,8 @@ def fetch_daily_kline_tdx(code: str, data_path: str, count: int = 200,
                 date_str = str(idx)[:10]
             results.append({
                 'trade_date': date_str,
-                'code': clean,
-                'name': clean,
+                'code': code,
+                'name': code,
                 'open': float(row['open']),
                 'high': float(row['high']),
                 'low': float(row['low']),
@@ -153,8 +153,8 @@ def fetch_min5_kline(code: str, kline_url: str, count: int = 200,
             dt = row[0]
             results.append({
                 'trade_time': f'{dt[:4]}-{dt[4:6]}-{dt[6:8]} {dt[8:10]}:{dt[10:12]}:00',
-                'code': clean,
-                'name': clean,
+                'code': code,
+                'name': code,
                 'open': float(row[1]),
                 'close': float(row[2]),
                 'high': float(row[3]),
