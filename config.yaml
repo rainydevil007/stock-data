@@ -1,8 +1,8 @@
 tdx:
-  data_path: "C:\\zd_zsone\\T0002\\export"
-  tcp_host: "127.0.0.1"
-  tcp_port: 7709
-  timeout: 10
+  data_path: "F:\\Stocks\\tongdaxin\\vipdoc"
+
+tencent:
+  kline_url: "http://ifzq.gtimg.cn/appstock/app/kline/mkline"
 
 database:
   path: "stockdata.db"

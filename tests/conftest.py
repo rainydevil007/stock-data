@@ -26,10 +26,10 @@ def test_config():
     """Minimal config dict for testing."""
     return {
         'tdx': {
-            'data_path': 'C:\\test\\tdx\\export',
-            'tcp_host': '127.0.0.1',
-            'tcp_port': 7709,
-            'timeout': 5,
+            'data_path': 'C:\\test\\tdx\\vipdoc',
+        },
+        'tencent': {
+            'kline_url': 'http://ifzq.gtimg.cn/appstock/app/kline/mkline',
         },
         'database': {'path': ':memory:'},
         'scheduler': {
