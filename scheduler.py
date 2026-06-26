@@ -9,6 +9,9 @@ from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
 from tdx import fetch_daily_kline, fetch_min5_kline, TDXConnectionError, TDXDataError
+from concurrent.futures import ThreadPoolExecutor
+from agent.models import AgentModels
+from agent.manager import AgentManager
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +22,15 @@ class Scheduler:
         self.config = config
         self._scheduler = BackgroundScheduler()
         self.failure_counts = {'daily': 0, 'min5': 0}
+        self._agent_manager = None
+        self._executor = ThreadPoolExecutor(max_workers=2)
+        if config.get('llm', {}).get('api_key'):
+            try:
+                from agent.models import AgentModels
+                from agent.manager import AgentManager
+                self._agent_manager = AgentManager(AgentModels(db), config, db)
+            except ImportError:
+                logger.warning("Agent modules not available, skipping agent manager")
 
     # ── Trading day ──────────────────────────────────────────────
 
@@ -68,6 +80,9 @@ class Scheduler:
                 self.failure_counts['daily'] += 1
 
         logger.info(f"Daily sync complete. New rows: {total_new}")
+        if self._agent_manager:
+            logger.info("Triggering agent daily analysis")
+            self._agent_manager.on_daily_sync()
 
     def sync_min5(self):
         self.failure_counts['min5'] = 0  # reset each run
@@ -104,6 +119,16 @@ class Scheduler:
                 self.failure_counts['min5'] += 1
 
         logger.info(f"Min5 sync complete. New rows: {total_new}")
+        if self._agent_manager:
+            self._agent_manager.on_min5_sync()
+
+    def sync_daily_summary(self):
+        if not self.is_trading_day():
+            logger.info("Not a trading day, skipping daily summary")
+            return
+        if self._agent_manager:
+            logger.info("Starting agent daily summary")
+            self._agent_manager.on_daily_summary()
 
     # ── Lifecycle ────────────────────────────────────────────────
 
@@ -128,6 +153,15 @@ class Scheduler:
             id='min5_sync',
             name='5-min K-line sync',
             misfire_grace_time=60,
+        )
+
+        # Daily summary at 16:01
+        self._scheduler.add_job(
+            self.sync_daily_summary,
+            CronTrigger(hour=16, minute=1),
+            id='daily_summary',
+            name='Agent daily trade summary',
+            misfire_grace_time=300,
         )
 
         self._scheduler.start()
