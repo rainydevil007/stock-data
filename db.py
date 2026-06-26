@@ -12,17 +12,25 @@ class Database:
 
     def __init__(self, db_path: str):
         self.db_path = db_path
+        self._mem_conn = None  # cached connection for :memory: databases
 
     @contextmanager
     def _connect(self):
-        conn = sqlite3.connect(self.db_path)
-        try:
-            conn.row_factory = sqlite3.Row
-            conn.execute("PRAGMA journal_mode=WAL")
-            conn.execute("PRAGMA foreign_keys=ON")
-            yield conn
-        finally:
-            conn.close()
+        if self.db_path == ':memory:':
+            if self._mem_conn is None:
+                self._mem_conn = sqlite3.connect(':memory:')
+                self._mem_conn.row_factory = sqlite3.Row
+                self._mem_conn.execute("PRAGMA foreign_keys=ON")
+            yield self._mem_conn
+        else:
+            conn = sqlite3.connect(self.db_path)
+            try:
+                conn.row_factory = sqlite3.Row
+                conn.execute("PRAGMA journal_mode=WAL")
+                conn.execute("PRAGMA foreign_keys=ON")
+                yield conn
+            finally:
+                conn.close()
 
     def _execute(self, sql: str, params: tuple = ()) -> list[sqlite3.Row]:
         with self._connect() as conn:
