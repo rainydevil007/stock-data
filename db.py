@@ -78,6 +78,65 @@ class Database:
                     volume     REAL,
                     PRIMARY KEY (trade_time, code)
                 );
+
+                CREATE TABLE IF NOT EXISTS agent_configs (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name        TEXT NOT NULL,
+                    style_hint  TEXT NOT NULL,
+                    enabled     INTEGER NOT NULL DEFAULT 1,
+                    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+                    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+                );
+                CREATE TABLE IF NOT EXISTS agent_accounts (
+                    agent_id    INTEGER PRIMARY KEY,
+                    total_asset REAL NOT NULL DEFAULT 1000000.00,
+                    cash        REAL NOT NULL DEFAULT 1000000.00,
+                    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+                    updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+                    FOREIGN KEY (agent_id) REFERENCES agent_configs(id)
+                );
+                CREATE TABLE IF NOT EXISTS agent_positions (
+                    agent_id      INTEGER NOT NULL,
+                    code          TEXT NOT NULL,
+                    name          TEXT NOT NULL,
+                    quantity      INTEGER NOT NULL,
+                    avg_cost      REAL NOT NULL,
+                    current_price REAL NOT NULL DEFAULT 0,
+                    market_value  REAL GENERATED ALWAYS AS (quantity * current_price) STORED,
+                    updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
+                    PRIMARY KEY (agent_id, code),
+                    FOREIGN KEY (agent_id) REFERENCES agent_configs(id)
+                );
+                CREATE TABLE IF NOT EXISTS trade_records (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    agent_id    INTEGER NOT NULL,
+                    code        TEXT NOT NULL,
+                    name        TEXT NOT NULL,
+                    direction   TEXT NOT NULL,
+                    price       REAL NOT NULL,
+                    quantity    INTEGER NOT NULL,
+                    amount      REAL NOT NULL,
+                    trade_time  TEXT NOT NULL,
+                    reason      TEXT NOT NULL,
+                    FOREIGN KEY (agent_id) REFERENCES agent_configs(id)
+                );
+                CREATE TABLE IF NOT EXISTS daily_summaries (
+                    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                    agent_id     INTEGER NOT NULL,
+                    summary_date TEXT NOT NULL,
+                    content      TEXT NOT NULL,
+                    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+                    UNIQUE(agent_id, summary_date),
+                    FOREIGN KEY (agent_id) REFERENCES agent_configs(id)
+                );
+                CREATE TABLE IF NOT EXISTS agent_chat (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    agent_id    INTEGER NOT NULL,
+                    role        TEXT NOT NULL,
+                    content     TEXT NOT NULL,
+                    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+                    FOREIGN KEY (agent_id) REFERENCES agent_configs(id)
+                );
             """)
             conn.commit()
 
