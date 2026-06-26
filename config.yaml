@@ -17,3 +17,9 @@ scheduler:
 retry:
   max_attempts: 3
   intervals: [3, 10, 30]
+
+llm:
+  base_url: "https://api.deepseek.com/v1"
+  api_key: ""
+  model: "deepseek-chat"
+  temperature: 0.3

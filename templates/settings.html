@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>系统设置</h2>
+<form method="POST" style="background:#fff;padding:20px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.12);">
+  <div style="margin-bottom:12px;">
+    <label>API Base URL：<br><input type="text" name="base_url" value="{{ llm.get('base_url', 'https://api.deepseek.com/v1') or '' }}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;font-size:14px;margin-top:4px;"></label>
+  </div>
+  <div style="margin-bottom:12px;">
+    <label>API Key：<br><input type="password" name="api_key" value="{{ llm.get('api_key', '') or '' }}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;font-size:14px;margin-top:4px;"></label>
+  </div>
+  <div style="margin-bottom:12px;">
+    <label>Model：<br><input type="text" name="model" value="{{ llm.get('model', 'deepseek-chat') or '' }}" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;font-size:14px;margin-top:4px;"></label>
+  </div>
+  <div style="margin-bottom:12px;">
+    <label>Temperature：<br>
+      <input type="range" name="temperature" min="0" max="1" step="0.1"
+             value="{{ llm.get('temperature', 0.3) or 0.3 }}" oninput="document.getElementById('temp-val').textContent=this.value">
+      <span id="temp-val">{{ llm.get('temperature', 0.3) or 0.3 }}</span></label>
+  </div>
+  <button type="submit" class="btn btn-primary">保存</button>
+</form>
+{% endblock %}
