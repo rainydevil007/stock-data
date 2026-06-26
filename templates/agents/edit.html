@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>编辑 — {{ agent.name }}</h2>
+<form method="POST" style="background:#fff;padding:20px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.12);">
+  <div style="margin-bottom:12px;">
+    <label>交易风格提示词：<br>
+      <textarea name="style_hint" rows="12" cols="60" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:4px;font-size:14px;font-family:inherit;margin-top:4px;">{{ agent.style_hint }}</textarea>
+    </label>
+  </div>
+  <button type="submit" class="btn btn-primary">保存</button>
+  <a href="/agents/{{ agent.id }}" class="btn btn-outline" style="text-decoration:none;">取消</a>
+</form>
+{% endblock %}

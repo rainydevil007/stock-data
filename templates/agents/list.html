@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>交易员列表</h2>
+<div class="actions" style="margin-bottom:16px;">
+  <button class="btn btn-primary" onclick="showCreateForm()">创建交易员</button>
+</div>
+
+<div id="create-form" style="display:none;background:#fff;padding:16px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.12);margin-bottom:16px;">
+  <form hx-post="/agents/create" hx-target="body" hx-swap="beforeend">
+    <div style="margin-bottom:8px;">
+      <label>名称：<input type="text" name="name" required style="padding:6px 10px;border:1px solid #ccc;border-radius:4px;font-size:14px;"></label>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label>风格提示词：<br><textarea name="style_hint" rows="8" cols="60" required style="padding:6px 10px;border:1px solid #ccc;border-radius:4px;font-size:14px;font-family:inherit;width:100%;"></textarea></label>
+    </div>
+    <button type="submit" class="btn btn-primary">创建</button>
+    <button type="button" class="btn btn-outline" onclick="hideCreateForm()">取消</button>
+  </form>
+</div>
+
+<table class="data-table">
+  <tr><th>名称</th><th>状态</th><th>总资产</th><th>累计盈亏</th><th>今日操作</th><th>操作</th></tr>
+  {% for a in agents %}
+  <tr>
+    <td><a href="/agents/{{ a.id }}">{{ a.name }}</a></td>
+    <td>{{ '运行中' if a.enabled else '已停止' }}</td>
+    <td>{{ '%.2f'|format(a.total_asset) if a.total_asset else '—' }}</td>
+    <td class="{{ 'up' if a.total_asset and a.total_asset > 1000000 else 'down' }}">
+      {{ ('%+.2f'|format(a.total_asset - 1000000)) if a.total_asset else '—' }}
+    </td>
+    <td>{{ trade_counts.get(a.id, 0) }}</td>
+    <td>
+      <button class="btn btn-outline" hx-post="/agents/{{ a.id }}/toggle" hx-swap="none">{{ '暂停' if a.enabled else '启动' }}</button>
+      <a href="/agents/{{ a.id }}/edit" class="btn btn-outline" style="text-decoration:none;">编辑</a>
+      <button class="btn btn-danger" hx-post="/agents/{{ a.id }}/delete" hx-confirm="确认删除？此操作不可恢复。" hx-swap="none">删除</button>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" style="text-align:center;color:#999;">暂无交易员，点击上方"创建交易员"开始</td></tr>
+  {% endfor %}
+</table>
+
+<script>
+function showCreateForm() { document.getElementById('create-form').style.display = 'block'; }
+function hideCreateForm() { document.getElementById('create-form').style.display = 'none'; }
+</script>
+{% endblock %}

@@ -1,8 +1,12 @@
 from flask import Flask, render_template, request, jsonify, current_app
 
+from datetime import date
+
 from db import Database
 from scheduler import Scheduler
 from tdx import check_tdx_available, fetch_daily_kline, fetch_min5_kline
+from agent.models import AgentModels
+from agent.manager import AgentManager
 
 
 PAGE_TITLES = {
@@ -18,6 +22,9 @@ def create_app(db: Database, scheduler: Scheduler, config: dict) -> Flask:
     app.config['db'] = db
     app.config['scheduler'] = scheduler
     app.config['stock_config'] = config
+    app.config['agent_models'] = AgentModels(db)
+    app.config['agent_manager'] = (AgentManager(AgentModels(db), config, db)
+                                    if config.get('llm', {}).get('api_key') else None)
 
     # ── Page routes ──────────────────────────────────────────────
 
@@ -133,12 +140,3 @@ def create_app(db: Database, scheduler: Scheduler, config: dict) -> Flask:
             data = [{'date': r['trade_date'], 'open': r['open'], 'close': r['close'],
                      'high': r['high'], 'low': r['low'], 'volume': r['volume']}
                     for r in rows]
-        return jsonify({'code': code, 'period': period, 'data': data})
-
-    return app
-
-
-def _initialized_set(db: Database) -> set:
-    """Codes that have at least one daily kline row (i.e., initialized)."""
-    rows = db._execute("SELECT DISTINCT code FROM daily_kline")
-    return {r['code'] for r in rows}

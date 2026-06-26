@@ -157,3 +157,25 @@ button, .btn {
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Agent UI ────────────────────────────────── */
+.account-cards { display: flex; gap: 12px; margin: 16px 0; }
+.account-cards .card { flex: 1; padding: 16px; background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); text-align: center; }
+.account-cards .card .label { font-size: 12px; color: #888; margin-bottom: 4px; }
+.account-cards .card .value { font-size: 20px; font-weight: 600; }
+.up { color: #e74c3c; }
+.down { color: #27ae60; }
+.tabs { display: flex; gap: 0; margin: 16px 0; border-bottom: 2px solid #ddd; }
+.tab { padding: 8px 16px; text-decoration: none; color: #555; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: color 0.2s, border-color 0.2s; }
+.tab:hover { color: #333; }
+.tab.active { color: #000; border-bottom-color: #3498db; }
+.chat-msg { margin: 8px 0; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
+.chat-msg.user { background: #e3f2fd; text-align: right; }
+.chat-msg.agent { background: #f3e5f5; }
+.chat-time { color: #999; font-size: 11px; margin-left: 8px; }
+.summary-item { margin: 12px 0; padding: 12px; background: #fff; border: 1px solid #ddd; border-radius: 8px; }
+.summary-item pre { white-space: pre-wrap; font-size: 13px; max-height: 400px; overflow-y: auto; margin-top: 8px; }
+.data-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+.data-table th, .data-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+.data-table th { background: #fafafa; font-weight: 600; }
+.data-table tr:hover td { background: #f8f9ff; }
